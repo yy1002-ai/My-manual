@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ISO 9001:2015 マニュアル作成支援</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        .sidebar::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .sidebar::-webkit-scrollbar-thumb {
+            background-color: rgba(255, 255, 255, 0.2);
+            border-radius: 4px;
+        }
+        
+        .sidebar::-webkit-scrollbar-thumb:hover {
+            background-color: rgba(255, 255, 255, 0.3);
+        }
+
+        .preview-content {
+            line-height: 1.8;
+        }
+
+        .preview-content h1 {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 1.5rem;
+            color: #1e40af;
+            border-bottom: 3px solid #1e40af;
+            padding-bottom: 0.5rem;
+        }
+
+        .preview-content h2 {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-top: 2rem;
+            margin-bottom: 1rem;
+            color: #1e40af;
+        }
+
+        .preview-content p {
+            margin-bottom: 1rem;
+            text-align: justify;
+        }
+
+        .preview-content .company-info {
+            background: #eff6ff;
+            padding: 1.5rem;
+            border-radius: 0.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .preview-content .section {
+            margin-bottom: 2rem;
+            page-break-inside: avoid;
+        }
+
+        @media print {
+            .no-print {
+                display: none;
+            }
+            
+            body {
+                background: white;
+            }
+        }
+    </style>
+</head>
+<body class="flex flex-col md:flex-row min-h-screen bg-gray-100 font-sans text-gray-800">
+
+    <!-- サイドバー -->
+    <div class="w-full md:w-1/4 bg-blue-900 p-4 md:p-8 text-white shadow-lg md:rounded-r-3xl flex flex-col no-print">
+        <h1 class="text-2xl font-bold mb-2">ISO9001:2015</h1>
+        <p class="text-sm mb-6 opacity-80">マニュアル作成ツール</p>
+        <p class="text-sm mb-4 opacity-70">
+            ユーザーID: <span id="user-id" class="font-mono text-xs break-all"></span>
+        </p>
+        
+        <!-- モード切替ボタン -->
+        <div class="mb-4 bg-blue-800 rounded-xl p-2">
+            <button id="edit-mode-btn" class="w-full py-2 px-4 rounded-lg bg-white text-blue-900 font-bold transition-all">
+                編集モード
+            </button>
+            <button id="preview-mode-btn" class="w-full py-2 px-4 rounded-lg text-white hover:bg-blue-700 font-bold transition-all mt-2">
+                プレビュー
+            </button>
+        </div>
+
+        <div id="clause-buttons" class="space-y-2 flex-grow overflow-y-auto sidebar pr-2">
+            <!-- 節ボタンがここに動的に挿入されます -->
+        </div>
+        
+        <!-- 項目追加ボタン -->
+        <button id="add-item-button" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-xl transition-all duration-200 text-sm mt-4">
+            ＋ 項目を追加
+        </button>
+        
+        <div id="save-status" class="text-sm mt-4 text-center opacity-70">保存済み</div>
+        <div class="mt-4 space-y-2">
+            <button id="backup-button" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-xl transition-all duration-200 text-sm">
+                バックアップ
+            </button>
+            <label for="restore-input" class="w-full bg-orange-600 hover:bg-orange-700 text-white font-bold py-2 px-4 rounded-xl transition-all duration-200 text-sm cursor-pointer block text-center">
+                復元
+                <input type="file" id="restore-input" accept=".json" class="hidden">
+            </label>
+        </div>
+    </div>
+
+    <!-- メインコンテンツエリア -->
+    <div class="flex-1 p-4 md:p-10 flex flex-col items-center">
+        <!-- 編集モード -->
+        <div id="edit-mode" class="w-full max-w-4xl bg-white rounded-3xl shadow-2xl p-6 md:p-8 flex flex-col">
+            <div class="flex justify-between items-center mb-6">
+                <div class="flex-1">
+                    <h2 id="section-title" class="text-2xl md:text-3xl font-bold text-blue-800"></h2>
+                    <p id="section-clause" class="text-sm text-gray-500 font-mono mt-1"></p>
+                </div>
+                <!-- カスタム項目の削除ボタン -->
+                <button id="delete-item-button" class="hidden bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-lg transition-all duration-200">
+                    削除
+                </button>
+            </div>
+            
+            <textarea
+                id="manual-textarea"
+                class="w-full h-[60vh] md:h-[600px] p-6 text-lg border border-gray-300 rounded-2xl focus:outline-none focus:ring-4 focus:ring-blue-200 resize-none transition-all duration-200 leading-relaxed"
+                placeholder="このセクションの文書を入力してください..."
+            ></textarea>
+
+            <div class="flex justify-center mt-6 space-x-4">
+                <button
+                    id="export-button"
+                    class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-full shadow-lg transition-all duration-200 transform hover:scale-105"
+                >
+                    マニュアル全体をエクスポート
+                </button>
+            </div>
+        </div>
+
+        <!-- プレビューモード -->
+        <div id="preview-mode" class="hidden w-full max-w-5xl bg-white rounded-3xl shadow-2xl p-8 md:p-12">
+            <div class="flex justify-end mb-6 space-x-4 no-print">
+                <button
+                    id="print-button"
+                    class="bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 px-6 rounded-full shadow-lg transition-all duration-200"
+                >
+                    印刷
+                </button>
+                <button
+                    id="download-pdf-button"
+                    class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-6 rounded-full shadow-lg transition-all duration-200"
+                >
+                    PDF保存
+                </button>
+            </div>
+            
+            <div id="preview-content" class="preview-content">
+                <!-- プレビュー内容がここに表示されます -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 項目追加モーダル -->
+    <div id="add-item-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-3xl shadow-2xl p-6 md:p-8 w-full max-w-md">
+            <h3 class="text-xl md:text-2xl font-bold mb-4">新しい項目を追加</h3>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">項目番号</label>
+                    <input
+                        type="text"
+                        id="new-clause"
+                        class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        placeholder="例: 11.1"
+                    />
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">タイトル</label>
+                    <input
+                        type="text"
+                        id="new-title"
+                        class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        placeholder="例: 独自の品質管理項目"
+                    />
+                </div>
+            </div>
+            <div class="flex justify-end space-x-4 mt-6">
+                <button
+                    id="cancel-add-button"
+                    class="bg-gray-400 hover:bg-gray-500 text-white font-bold py-2 px-6 rounded-full transition-all duration-200"
+                >
+                    キャンセル
+                </button>
+                <button
+                    id="confirm-add-button"
+                    class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-6 rounded-full transition-all duration-200"
+                >
+                    追加
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- エクスポートモーダル -->
+    <div id="export-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-3xl shadow-2xl p-6 md:p-8 w-full max-w-2xl flex flex-col">
+            <h3 class="text-xl md:text-2xl font-bold mb-4 text-center">マニュアル全体</h3>
+            <div class="w-full p-4 border border-gray-300 rounded-xl bg-gray-50 overflow-auto h-[60vh] text-sm md:text-base whitespace-pre-wrap">
+                <p id="exported-text"></p>
+            </div>
+            <div class="flex justify-end space-x-4 mt-6">
+                <button
+                    id="copy-button"
+                    class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-6 rounded-full transition-all duration-200"
+                >
+                    コピー
+                </button>
+                <button
+                    id="close-button"
+                    class="bg-gray-400 hover:bg-gray-500 text-white font-bold py-2 px-6 rounded-full transition-all duration-200"
+                >
+                    閉じる
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const defaultIsoClauses = [
+                { clause: "4.1", title: "組織及びその状況の理解", isCustom: false },
+                { clause: "4.2", title: "利害関係者のニーズ及び期待の理解", isCustom: false },
+                { clause: "4.3", title: "品質マネジメントシステムの適用範囲の決定", isCustom: false },
+                { clause: "4.4", title: "品質マネジメントシステム及びそのプロセス", isCustom: false },
+                { clause: "5.1", title: "リーダーシップ及びコミットメント", isCustom: false },
+                { clause: "5.2", title: "品質方針", isCustom: false },
+                { clause: "5.3", title: "組織の役割、責任及び権限", isCustom: false },
+                { clause: "6.1", title: "リスク及び機会への取組み", isCustom: false },
+                { clause: "6.2", title: "品質目標及びそれを達成するための計画策定", isCustom: false },
+                { clause: "7.1", title: "資源", isCustom: false },
+                { clause: "7.2", title: "力量", isCustom: false },
+                { clause: "7.3", title: "認識", isCustom: false },
+                { clause: "7.4", title: "コミュニケーション", isCustom: false },
+                { clause: "7.5", title: "文書化された情報", isCustom: false },
+                { clause: "8.1", title: "運用の計画及び管理", isCustom: false },
+                { clause: "8.2", title: "製品及びサービスに関する要求事項", isCustom: false },
+                { clause: "8.3", title: "製品及びサービスの設計・開発", isCustom: false },
+                { clause: "8.4", title: "外部から提供されるプロセス、製品及びサービスの管理", isCustom: false },
+                { clause: "8.5", title: "製造及びサービス提供", isCustom: false },
+                { clause: "8.6", title: "製品及びサービスのリリース", isCustom: false },
+                { clause: "8.7", title: "不適合なアウトプットの管理", isCustom: false },
+                { clause: "9.1", title: "監視、測定、分析及び評価", isCustom: false },
+                { clause: "9.2", title: "内部監査", isCustom: false },
+                { clause: "9.3", title: "マネジメントレビュー", isCustom: false },
+                { clause: "10.1", title: "一般", isCustom: false },
+                { clause: "10.2", title: "不適合及び是正処置", isCustom: false },
+                { clause: "10.3", title: "継続的改善", isCustom: false }
+            ];
+
+            const userIdDisplay = document.getElementById('user-id');
+            const clauseButtonsContainer = document.getElementById('clause-buttons');
+            const sectionTitle = document.getElementById('section-title');
+            const sectionClause = document.getElementById('section-clause');
+            const manualTextarea = document.getElementById('manual-textarea');
+            const saveStatus = document.getElementById('save-status');
+            const exportButton = document.getElementById('export-button');
+            const exportModal = document.getElementById('export-modal');
+            const exportedText = document.getElementById('exported-text');
+            const copyButton = document.getElementById('copy-button');
+            const closeButton = document.getElementById('close-button');
+            const backupButton = document.getElementById('backup-button');
+            const restoreInput = document.getElementById('restore-input');
+            const deleteItemButton = document.getElementById('delete-item-button');
+            const editModeBtn = document.getElementById('edit-mode-btn');
+            const previewModeBtn = document.getElementById('preview-mode-btn');
+            const editMode = document.getElementById('edit-mode');
+            const previewMode = document.getElementById('preview-mode');
+            const previewContent = document.getElementById('preview-content');
+            const printButton = document.getElementById('print-button');
+            const downloadPdfButton = document.getElementById('download-pdf-button');
+            const addItemButton = document.getElementById('add-item-button');
+            const addItemModal = document.getElementById('add-item-modal');
+            const newClauseInput = document.getElementById('new-clause');
+            const newTitleInput = document.getElementById('new-title');
+            const cancelAddButton = document.getElementById('cancel-add-button');
+            const confirmAddButton = document.getElementById('confirm-add-button');
+
+            let isoClauses = [];
+            let manualData = {};
+            let currentClause = '';
+            let currentMode = 'edit';
+
+            const getUserId = () => {
+                let userId = localStorage.getItem('iso_manual_app_user_id');
+                if (!userId) {
+                    userId = 'user-' + Math.random().toString(36).substring(2, 11);
+                    localStorage.setItem('iso_manual_app_user_id', userId);
+                }
+                return userId;
+            };
+
+            const userId = getUserId();
+            userIdDisplay.textContent = userId;
+
+            const loadData = () => {
+                const data = localStorage.getItem('iso_manual_data');
+                if (data) manualData = JSON.parse(data);
+                
+                const clauses = localStorage.getItem('iso_manual_clauses');
+                if (clauses) {
+                    isoClauses = JSON.parse(clauses);
+                } else {
+                    isoClauses = [...defaultIsoClauses];
+                }
+                
+                if (isoClauses.length > 0) currentClause = isoClauses[0].clause;
+            };
+
+            let saveTimeout = null;
+            const saveData = () => {
+                saveStatus.textContent = '保存中...';
+                clearTimeout(saveTimeout);
+                saveTimeout = setTimeout(() => {
+                    try {
+                        localStorage.setItem('iso_manual_data', JSON.stringify(manualData));
+                        localStorage.setItem('iso_manual_clauses', JSON.stringify(isoClauses));
+                        saveStatus.textContent = '保存済み';
+                    } catch (e) {
+                        saveStatus.textContent = '保存に失敗しました';
+                        console.error("データの保存に失敗しました:", e);
+                    }
+                }, 1000);
+            };
+
+            const renderClauseButtons = () => {
+                clauseButtonsContainer.innerHTML = '';
+                isoClauses.forEach(item => {
+                    const button = document.createElement('button');
+                    const isActive = currentClause === item.clause;
+                    button.className = `w-full text-left py-2 px-4 rounded-xl transition-all duration-200 ${
+                        isActive ? 'bg-white bg-opacity-20 font-bold shadow-md' : 'bg-transparent hover:bg-white hover:bg-opacity-10'
+                    }`;
+                    
+                    const customIndicator = item.isCustom ? '<span class="text-green-400 mr-1">★</span>' : '';
+                    button.innerHTML = `${customIndicator}<span class="font-mono mr-2">${item.clause}</span><span class="text-sm">${item.title}</span>`;
+                    
+                    button.addEventListener('click', () => {
+                        manualData[currentClause] = manualTextarea.value;
+                        currentClause = item.clause;
+                        renderContent();
+                        renderClauseButtons();
+                    });
+                    clauseButtonsContainer.appendChild(button);
+                });
+            };
+
+            const renderContent = () => {
+                const item = isoClauses.find(c => c.clause === currentClause);
+                if (!item) return;
+                
+                sectionTitle.textContent = item.title;
+                sectionClause.textContent = item.clause;
+                manualTextarea.value = manualData[currentClause] || '';
+                
+                if (item.isCustom) {
+                    deleteItemButton.classList.remove('hidden');
+                } else {
+                    deleteItemButton.classList.add('hidden');
+                }
+            };
+
+            addItemButton.addEventListener('click', () => {
+                newClauseInput.value = '';
+                newTitleInput.value = '';
+                addItemModal.classList.remove('hidden');
+            });
+
+            cancelAddButton.addEventListener('click', () => {
+                addItemModal.classList.add('hidden');
+            });
+
+            confirmAddButton.addEventListener('click', () => {
+                const clause = newClauseInput.value.trim();
+                const title = newTitleInput.value.trim();
+                
+                if (!clause || !title) {
+                    alert('項目番号とタイトルを入力してください。');
+                    return;
+                }
+                
+                if (isoClauses.find(c => c.clause === clause)) {
+                    alert('この項目番号は既に存在します。');
+                    return;
+                }
+                
+                isoClauses.push({ clause: clause, title: title, isCustom: true });
+                isoClauses.sort((a, b) => {
+                    const aNum = parseFloat(a.clause.replace(/[^0-9.]/g, ''));
+                    const bNum = parseFloat(b.clause.replace(/[^0-9.]/g, ''));
+                    return aNum - bNum;
+                });
+                
+                saveData();
+                renderClauseButtons();
+                addItemModal.classList.add('hidden');
+                currentClause = clause;
+                renderContent();
+                renderClauseButtons();
+            });
+
+            deleteItemButton.addEventListener('click', () => {
+                const item = isoClauses.find(c => c.clause === currentClause);
+                if (!item || !item.isCustom) return;
+                
+                if (confirm(`「${item.clause} ${item.title}」を削除しますか？\n入力内容も削除されます。`)) {
+                    isoClauses = isoClauses.filter(c => c.clause !== currentClause);
+                    delete manualData[currentClause];
+                    if (isoClauses.length > 0) currentClause = isoClauses[0].clause;
+                    saveData();
+                    renderClauseButtons();
+                    renderContent();
+                }
+            });
+
+            const generatePreview = () => {
+                let html = '<h1>品質マニュアル</h1>';
+                html += '<div class="company-info">';
+                html += '<p><strong>作成日:</strong> ' + new Date().toLocaleDateString('ja-JP', {year: 'numeric', month: 'long', day: 'numeric'}) + '</p>';
+                html += '<p><strong>ISO 9001:2015準拠</strong></p>';
+                html += '</div>';
+
+                isoClauses.forEach(clause => {
+                    const content = manualData[clause.clause];
+                    if (content && content.trim()) {
+                        html += '<div class="section">';
+                        html += `<h2>${clause.clause} ${clause.title}${clause.isCustom ? ' <span style="color:#10b981">(独自項目)</span>' : ''}</h2>`;
+                        html += `<p>${content.replace(/\n/g, '</p><p>')}</p>`;
+                        html += '</div>';
+                    }
+                });
+
+                previewContent.innerHTML = html;
+            };
+
+            const switchMode = (mode) => {
+                currentMode = mode;
+                if (mode === 'edit') {
+                    editMode.classList.remove('hidden');
+                    previewMode.classList.add('hidden');
+                    editModeBtn.classList.add('bg-white', 'text-blue-900');
+                    editModeBtn.classList.remove('text-white', 'hover:bg-blue-700');
+                    previewModeBtn.classList.remove('bg-white', 'text-blue-900');
+                    previewModeBtn.classList.add('text-white', 'hover:bg-blue-700');
+                } else {
+                    manualData[currentClause] = manualTextarea.value;
+                    editMode.classList.add('hidden');
+                    previewMode.classList.remove('hidden');
+                    previewModeBtn.classList.add('bg-white', 'text-blue-900');
+                    previewModeBtn.classList.remove('text-white', 'hover:bg-blue-700');
+                    editModeBtn.classList.remove('bg-white', 'text-blue-900');
+                    editModeBtn.classList.add('text-white', 'hover:bg-blue-700');
+                    generatePreview();
+                }
+            };
+
+            editModeBtn.addEventListener('click', () => switchMode('edit'));
+            previewModeBtn.addEventListener('click', () => switchMode('preview'));
+
+            printButton.addEventListener('click', () => window.print());
+            downloadPdfButton.addEventListener('click', () => {
+                alert('印刷ダイアログで「PDFに保存」を選択してください。');
+                window.print();
+            });
+
+            exportButton.addEventListener('click', () => {
+                let fullManual = "";
+                isoClauses.forEach(clause => {
+                    fullManual += `【${clause.clause}】${clause.title}`;
+                    if (clause.isCustom) fullManual += ' (独自項目)';
+                    fullManual += '\n========================================\n';
+                    fullManual += manualData[clause.clause] || "（入力されていません）\n";
+                    fullManual += "\n\n";
+                });
+                exportedText.textContent = fullManual;
+                exportModal.classList.remove('hidden');
+            });
+
+            copyButton.addEventListener('click', () => {
+                const el = document.createElement('textarea');
+                el.value = exportedText.textContent;
+                document.body.appendChild(el);
+                el.select();
+                document.execCommand('copy');
+                document.body.removeChild(el);
+                alert('マニュアル全体がクリップボードにコピーされました!');
+            });
+
+            closeButton.addEventListener('click', () => exportModal.classList.add('hidden'));
+
+            manualTextarea.addEventListener('input', () => {
+                manualData[currentClause] = manualTextarea.value;
+                saveData();
+            });
+
+            backupButton.addEventListener('click', () => {
+                const backupData = {
+                    userId: userId,
+                    timestamp: new Date().toISOString(),
+                    data: manualData,
+                    clauses: isoClauses
+                };
+                const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `iso9001_manual_backup_${new Date().toISOString().slice(0, 10)}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                localStorage.setItem('iso_manual_last_backup', new Date().toISOString());
+                alert('バックアップファイルがダウンロードされました!');
+            });
+
+            restoreInput.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    try {
+                        const backupData = JSON.parse(event.target.result);
+                        if (!backupData.data) {
+                            alert('無効なバックアップファイルです。');
+                            return;
+                        }
+
+                        if (confirm(`このバックアップを復元しますか?\n\nバックアップ日時: ${new Date(backupData.timestamp).toLocaleString('ja-JP')}\nユーザーID: ${backupData.userId}\n\n現在のデータは上書きされます。`)) {
+                            manualData = backupData.data;
+                            if (backupData.clauses) isoClauses = backupData.clauses;
+                            localStorage.setItem('iso_manual_data', JSON.stringify(manualData));
+                            localStorage.setItem('iso_manual_clauses', JSON.stringify(isoClauses));
+                            renderClauseButtons();
+                            renderContent();
+                            saveStatus.textContent = '復元完了';
+                            alert('データが正常に復元されました!');
+                        }
+                    } catch (error) {
+                        alert('バックアップファイルの読み込みに失敗しました。');
+                        console.error('復元エラー:', error);
+                    }
+                };
+                reader.readAsText(file);
+                e.target.value = '';
+            });
+
+            const checkBackupReminder = () => {
+                const lastBackup = localStorage.getItem('iso_manual_last_backup');
+                const daysSinceBackup = lastBackup ? (Date.now() - new Date(lastBackup).getTime()) / (1000 * 60 * 60 * 24) : 999;
+
+                if (daysSinceBackup > 7 && Object.keys(manualData).length > 0) {
+                    setTimeout(() => {
+                        if (confirm('最後のバックアップから7日以上経過しています。\nデータのバックアップを作成しますか?')) {
+                            backupButton.click();
+                        }
+                    }, 2000);
+                }
+            };
+
+            loadData();
+            renderClauseButtons();
+            renderContent();
+            checkBackupReminder();
+        });
+    </script>
+
+</body>
+</html>
